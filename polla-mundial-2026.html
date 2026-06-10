@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚽ Polla Mundial 2026</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e4e2dc;
+    --border2: #ccc9c0;
+    --text: #1a1a18;
+    --muted: #6b6b67;
+    --hint: #a09f9a;
+    --green: #1a7a4a;
+    --green-bg: #e8f5ee;
+    --amber: #a05c10;
+    --amber-bg: #fef3e2;
+    --blue: #1a5fa0;
+    --blue-bg: #e8f0fb;
+    --red: #b02020;
+    --red-bg: #fdeaea;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; min-height: 100vh; }
+
+  .app { max-width: 520px; margin: 0 auto; padding: 0 0 80px; }
+
+  /* HEADER */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; }
+  .header-title { font-size: 16px; font-weight: 600; flex: 1; }
+  .header-sub { font-size: 12px; color: var(--muted); }
+  .back-btn { background: none; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; cursor: pointer; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 4px; }
+  .back-btn:hover { background: var(--bg); }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { flex: 1; min-width: 70px; padding: 12px 4px; font-size: 12px; font-weight: 500; border: none; background: none; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  /* CONTENT */
+  .content { padding: 16px; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 12px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); font-size: 14px; font-weight: 500; cursor: pointer; color: var(--text); transition: all .15s; width: 100%; font-family: inherit; }
+  .btn:hover { background: var(--bg); }
+  .btn:active { transform: scale(.98); }
+  .btn-dark { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-dark:hover { opacity: .88; background: var(--text); }
+  .btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-green:hover { opacity: .9; background: var(--green); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; width: auto; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: var(--radius-sm); flex-shrink: 0; }
+
+  /* FORM */
+  .fg { margin-bottom: 12px; }
+  .lbl { font-size: 12px; color: var(--muted); margin-bottom: 5px; display: block; font-weight: 500; }
+  .inp { width: 100%; padding: 10px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-size: 14px; font-family: inherit; }
+  .inp:focus { outline: none; border-color: #999; }
+  select.inp { cursor: pointer; }
+  .row { display: flex; gap: 8px; }
+
+  /* MATCH ROW */
+  .match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .match:last-child { border-bottom: none; }
+  .team { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 5px; }
+  .team.r { flex-direction: row-reverse; text-align: right; }
+  .team-flag { font-size: 18px; line-height: 1; flex-shrink: 0; }
+  .score-wrap { display: flex; align-items: center; gap: 4px; }
+  .score-inp { width: 36px; height: 36px; text-align: center; font-size: 15px; font-weight: 600; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font-family: inherit; }
+  .score-inp:disabled { opacity: .4; cursor: not-allowed; }
+  .score-inp:focus { outline: none; border-color: #999; }
+  .vs { font-size: 12px; color: var(--hint); }
+  .group-label { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .07em; text-transform: uppercase; padding: 14px 0 6px; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .badge-pts { background: var(--bg); color: var(--muted); font-size: 11px; padding: 2px 7px; border-radius: 20px; border: 1px solid var(--border); }
+
+  /* ALERTS */
+  .alert { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+  .alert-info { background: var(--blue-bg); color: var(--blue); }
+  .alert-warn { background: var(--amber-bg); color: var(--amber); }
+  .alert-success { background: var(--green-bg); color: var(--green); }
+  .alert-danger { background: var(--red-bg); color: var(--red); }
+
+  /* AVATAR */
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--blue-bg); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--blue); flex-shrink: 0; }
+
+  /* PLAYER CARD */
+  .player-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: all .15s; margin-bottom: 8px; box-shadow: var(--shadow); }
+  .player-card:hover { border-color: var(--border2); background: var(--bg); }
+
+  /* RANKING TABLE */
+  .lb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .lb th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .04em; }
+  .lb td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .lb tr:last-child td { border-bottom: none; }
+  .pts-num { font-size: 17px; font-weight: 700; }
+
+  /* SCROLL AREA */
+  .scroll-area { max-height: 480px; overflow-y: auto; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .modal { background: var(--surface); border-radius: var(--radius); padding: 24px; max-width: 320px; width: 100%; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,.2); }
+  .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+  .modal-btns { display: flex; gap: 8px; }
+  .modal-btns .btn { flex: 1; }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--text); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* SCREEN */
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .hidden { display: none !important; }
+
+  /* POINTS INFO */
+  .pts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pts-item { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .pts-item strong { display: block; font-size: 22px; font-weight: 700; }
+  .pts-item span { font-size: 12px; color: var(--muted); }
+
+  /* WA BUTTON */
+  .btn-wa { background: #25D366; color: #fff; border-color: #25D366; }
+  .btn-wa:hover { opacity: .9; background: #25D366; }
+
+  /* LOCK BANNER */
+  .lock-banner { background: var(--green-bg); color: var(--green); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+
+  /* LIVE INDICATOR */
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SCREEN: HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="header">
+      <div>
+        <div class="header-title">⚽ Polla Mundial 2026</div>
+        <div class="header-sub" id="live-status"><span class="live-dot"></span> Conectando...</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="homeTab('picks')">Mis picks</button>
+      <button class="tab" onclick="homeTab('resultados')">Resultados</button>
+      <button class="tab" onclick="homeTab('ranking')">Ranking</button>
+      <button class="tab" onclick="homeTab('jugadores')">Jugadores</button>
+    </div>
+    <div class="content">
+
+      <!-- TAB: MIS PICKS -->
+      <div id="htab-picks">
+        <div class="alert alert-info">Selecciona tu nombre para ingresar o ver tus predicciones.</div>
+        <div id="pick-select-list"><div class="loading"><div class="spinner"></div>Cargando jugadores...</div></div>
+      </div>
+
+      <!-- TAB: RESULTADOS -->
+      <div id="htab-resultados" class="hidden">
+        <div class="alert alert-warn">⚠️ Solo el administrador ingresa los resultados reales.</div>
+        <div class="scroll-area" id="results-form-container"></div>
+        <div style="margin-top:12px">
+          <button class="btn btn-dark" onclick="saveAllResults()">💾 Guardar resultados</button>
+        </div>
+      </div>
+
+      <!-- TAB: RANKING -->
+      <div id="htab-ranking" class="hidden">
+        <div class="card" style="padding:0">
+          <table class="lb">
+            <thead><tr><th style="width:32px">#</th><th>Jugador</th><th style="text-align:center">Exactos</th><th style="text-align:right">Pts</th></tr></thead>
+            <tbody id="ranking-body"><tr><td colspan="4" class="loading">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Sistema de puntos</div>
+          <div class="pts-grid">
+            <div class="pts-item"><strong>3 pts</strong><span>Marcador exacto</span></div>
+            <div class="pts-item"><strong>1 pt</strong><span>Ganador correcto</span></div>
+            <div class="pts-item"><strong>0 pts</strong><span>Incorrecto</span></div>
+            <div class="pts-item"><strong>5 pts</strong><span>Campeón correcto</span></div>
+          </div>
+        </div>
+        <button class="btn btn-wa" onclick="shareWA()">📲 Compartir ranking en WhatsApp</button>
+      </div>
+
+      <!-- TAB: JUGADORES -->
+      <div id="htab-jugadores" class="hidden">
+        <div class="card">
+          <div class="card-title">Agregar participante</div>
+          <div class="row">
+            <input class="inp" id="new-player-name" placeholder="Nombre del amigo/a" style="flex:1" onkeydown="if(event.key==='Enter')addPlayer()">
+            <button class="btn btn-icon btn-dark" onclick="addPlayer()">+</button>
+          </div>
+        </div>
+        <div id="jugadores-list"><div class="loading"><div class="spinner"></div>Cargando...</div></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCREEN: PICKS DE UN JUGADOR -->
+  <div id="screen-picks" class="screen">
+    <div class="header">
+      <button class="back-btn" onclick="goHome()">← Volver</button>
+      <div style="flex:1">
+        <div class="header-title" id="picks-player-title">Mis picks</div>
+        <div class="header-sub" id="picks-player-sub"></div>
+      </div>
+    </div>
+    <div class="content">
+      <div id="picks-lock-banner"></div>
+      <div class="card">
+        <div class="card-title">🏆 Campeón del mundial</div>
+        <select class="inp" id="pick-campeon">
+          <option value="">Elige el campeón...</option>
+        </select>
+      </div>
+      <div class="scroll-area" id="picks-groups-container"></div>
+      <div id="picks-action-area" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL CONFIRMAR BLOQUEO -->
+<div id="confirm-modal" class="modal-overlay hidden">
+  <div class="modal">
+    <h3>⚠️ Confirmar picks</h3>
+    <p>Una vez que guardes tus predicciones <strong>no podrás modificarlas</strong>. ¿Estás seguro/a?</p>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-dark" onclick="confirmLockPicks()">Sí, bloquear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// FIREBASE CONFIG
+// ─────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyBbRi-lPDJ_EWWD37pSeCxGrXeJLgYn5Mg",
+  authDomain: "polla-mundial-2026-fa13e.firebaseapp.com",
+  projectId: "polla-mundial-2026-fa13e",
+  storageBucket: "polla-mundial-2026-fa13e.firebasestorage.app",
+  messagingSenderId: "965830612798",
+  appId: "1:965830612798:web:2c64206a6133c42ad3be6f"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ─────────────────────────────────────────
+// GRUPOS OFICIALES MUNDIAL 2026
+// ─────────────────────────────────────────
+const GROUPS = {
+  A:{teams:[{n:'México',f:'🇲🇽'},{n:'Corea del Sur',f:'🇰🇷'},{n:'Sudáfrica',f:'🇿🇦'},{n:'Rep. Checa',f:'🇨🇿'}]},
+  B:{teams:[{n:'Canadá',f:'🇨🇦'},{n:'Suiza',f:'🇨🇭'},{n:'Qatar',f:'🇶🇦'},{n:'Bosnia',f:'🇧🇦'}]},
+  C:{teams:[{n:'Brasil',f:'🇧🇷'},{n:'Marruecos',f:'🇲🇦'},{n:'Escocia',f:'🏴󠁧󠁢󠁳󠁣󠁴󠁿'},{n:'Haití',f:'🇭🇹'}]},
+  D:{teams:[{n:'EE.UU.',f:'🇺🇸'},{n:'Australia',f:'🇦🇺'},{n:'Paraguay',f:'🇵🇾'},{n:'Turquía',f:'🇹🇷'}]},
+  E:{teams:[{n:'Alemania',f:'🇩🇪'},{n:'Ecuador',f:'🇪🇨'},{n:'C. de Marfil',f:'🇨🇮'},{n:'Curazao',f:'🇨🇼'}]},
+  F:{teams:[{n:'Países Bajos',f:'🇳🇱'},{n:'Japón',f:'🇯🇵'},{n:'Túnez',f:'🇹🇳'},{n:'Suecia',f:'🇸🇪'}]},
+  G:{teams:[{n:'Bélgica',f:'🇧🇪'},{n:'Irán',f:'🇮🇷'},{n:'Egipto',f:'🇪🇬'},{n:'Nueva Zelanda',f:'🇳🇿'}]},
+  H:{teams:[{n:'España',f:'🇪🇸'},{n:'Uruguay',f:'🇺🇾'},{n:'Arabia Saudí',f:'🇸🇦'},{n:'Cabo Verde',f:'🇨🇻'}]},
+  I:{teams:[{n:'Francia',f:'🇫🇷'},{n:'Senegal',f:'🇸🇳'},{n:'Noruega',f:'🇳🇴'},{n:'Irak',f:'🇮🇶'}]},
+  J:{teams:[{n:'Argentina',f:'🇦🇷'},{n:'Austria',f:'🇦🇹'},{n:'Argelia',f:'🇩🇿'},{n:'Jordania',f:'🇯🇴'}]},
+  K:{teams:[{n:'Portugal',f:'🇵🇹'},{n:'Colombia',f:'🇨🇴'},{n:'Uzbekistán',f:'🇺🇿'},{n:'RD Congo',f:'🇨🇩'}]},
+  L:{teams:[{n:'Inglaterra',f:'🏴󠁧󠁢󠁥󠁮󠁧󠁿'},{n:'Croacia',f:'🇭🇷'},{n:'Panamá',f:'🇵🇦'},{n:'Ghana',f:'🇬🇭'}]}
+};
+
+function getMatches(g) {
+  const t = GROUPS[g].teams;
+  return [
+    {a:t[0],b:t[1],id:`${g}1`},{a:t[0],b:t[2],id:`${g}2`},{a:t[0],b:t[3],id:`${g}3`},
+    {a:t[1],b:t[2],id:`${g}4`},{a:t[1],b:t[3],id:`${g}5`},{a:t[2],b:t[3],id:`${g}6`}
+  ];
+}
+const ALL_TEAMS = [...new Set(Object.values(GROUPS).flatMap(g => g.teams.map(t => t.n)))];
+
+// ─────────────────────────────────────────
+// STATE LOCAL
+// ─────────────────────────────────────────
+let players = [];        // [{name, locked, campeon}]
+let results = {};        // {matchId: {a, b}}
+let allPicks = {};       // {playerName: {scores:{matchId:{a,b}}, campeon, locked}}
+let currentPlayer = null;
+let unsubscribers = [];
+
+// ─────────────────────────────────────────
+// INICIALIZAR — escuchar cambios en tiempo real
+// ─────────────────────────────────────────
+function init() {
+  // Escuchar jugadores
+  const u1 = db.collection('players').orderBy('createdAt').onSnapshot(snap => {
+    players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    refreshCurrentTab();
+    document.getElementById('live-status').innerHTML = '<span class="live-dot"></span> En vivo · ' + players.length + ' jugadores';
+  });
+
+  // Escuchar resultados
+  const u2 = db.collection('results').onSnapshot(snap => {
+    results = {};
+    snap.docs.forEach(d => { results[d.id] = d.data(); });
+    refreshCurrentTab();
+  });
+
+  // Escuchar todos los picks
+  const u3 = db.collection('picks').onSnapshot(snap => {
+    allPicks = {};
+    snap.docs.forEach(d => { allPicks[d.id] = d.data(); });
+    // Si estamos en pantalla de picks, actualizar el jugador actual
+    if (currentPlayer && document.getElementById('screen-picks').classList.contains('active')) {
+      const p = allPicks[currentPlayer];
+      if (p && p.locked) renderPicksScreen(currentPlayer, true);
+    }
+    refreshCurrentTab();
+  });
+
+  unsubscribers = [u1, u2, u3];
+}
+
+let currentTab = 'picks';
+function refreshCurrentTab() {
+  if (currentTab === 'picks') renderPickSelectList();
+  if (currentTab === 'resultados') renderResultsForm();
+  if (currentTab === 'ranking') renderRanking();
+  if (currentTab === 'jugadores') renderJugadoresList();
+}
+
+// ─────────────────────────────────────────
+// NAVEGACIÓN
+// ─────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+function goHome() {
+  currentPlayer = null;
+  showScreen('home');
+  refreshCurrentTab();
+}
+
+function homeTab(id) {
+  currentTab = id;
+  ['picks','resultados','ranking','jugadores'].forEach(t => {
+    document.getElementById('htab-' + t).classList.toggle('hidden', t !== id);
+  });
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['picks','resultados','ranking','jugadores'][i] === id);
+  });
+  refreshCurrentTab();
+}
+
+// ─────────────────────────────────────────
+// JUGADORES
+// ─────────────────────────────────────────
+async function addPlayer() {
+  const inp = document.getElementById('new-player-name');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (players.find(p => p.name === name)) { alert('Ya existe un jugador con ese nombre.'); return; }
+  await db.collection('players').doc(name).set({ name, locked: false, campeon: '', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+  inp.value = '';
+}
+
+async function removePlayer(name) {
+  if (!confirm(`¿Eliminar a ${name}?`)) return;
+  await db.collection('players').doc(name).delete();
+  await db.collection('picks').doc(name).delete();
+}
+
+function renderJugadoresList() {
+  const c = document.getElementById('jugadores-list');
+  if (!players.length) { c.innerHTML = '<p style="color:var(--muted);font-size:13px;padding:8px 0">Sin jugadores aún. Agrégalos arriba.</p>'; return; }
+  c.innerHTML = players.map(p => {
+    const locked = p.locked;
+    return `<div class="card" style="margin-bottom:8px;padding:12px 14px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar">${p.name.slice(0,2).toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+            <span style="font-weight:600">${p.name}</span>
+            <span class="badge ${locked ? 'badge-green' : 'badge-amber'}">${locked ? '✓ Bloqueado' : 'Pendiente'}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${getPts(p.name)} pts acumulados</div>
+        </div>
+        ${!locked ? `<button class="btn btn-sm" style="color:var(--red);border-color:#f5c2c2" onclick="removePlayer('${p.name.replace(/'/g,"\\'")}')">✕</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+// PICKS — SELECCIÓN
+// ─────────────────────────────────────────
+function renderPickSelectList() {
+  const c = document.getElementById('pick-select-list');
+  if (!players.length) {
+    c.innerHTML = '<div class="alert alert-info">Pídele al admin que te agregue como jugador en la pestaña "Jugadores".</div>';
+    return;
+  }
+  c.innerHTML = players.map(p => {
+    const locked = p.locked;
+    return `<div class="player-card" onclick="enterPicks('${p.name.replace(/'/g,"\\'")}')">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar">${p.name.slice(0,2).toUpperCase()}</div>
+        <span style="font-weight:600">${p.name}</span>
+      </div>
+      <span class="badge ${locked ? 'badge-green' : 'badge-amber'}">${locked ? '✓ Bloqueado' : 'Ingresar'}</span>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+// PICKS — PANTALLA
+// ─────────────────────────────────────────
+async function enterPicks(name) {
+  currentPlayer = name;
+  const pickData = allPicks[name] || { scores: {}, campeon: '', locked: false };
+  renderPicksScreen(name, pickData.locked);
+  showScreen('picks');
+}
+
+function renderPicksScreen(name, locked) {
+  const pickData = allPicks[name] || { scores: {}, campeon: '', locked: false };
+  locked = pickData.locked;
+
+  document.getElementById('picks-player-title').textContent = name;
+  document.getElementById('picks-player-sub').textContent = locked ? '🔒 Picks bloqueados' : '✏️ Ingresando picks';
+
+  // Banner
+  document.getElementById('picks-lock-banner').innerHTML = locked
+    ? `<div class="lock-banner">🔒 Tus picks están bloqueados y ya no pueden modificarse.</div>`
+    : `<div class="alert alert-warn">⚠️ Ingresa tus predicciones. Una vez que confirmes, <strong>no podrás cambiarlas.</strong></div>`;
+
+  // Campeón
+  const campeonSel = document.getElementById('pick-campeon');
+  campeonSel.disabled = locked;
+  campeonSel.innerHTML = '<option value="">Elige el campeón...</option>' +
+    ALL_TEAMS.map(t => `<option value="${t}" ${pickData.campeon === t ? 'selected' : ''}>${t}</option>`).join('');
+
+  // Partidos
+  let html = '';
+  Object.keys(GROUPS).forEach(g => {
+    html += `<div class="group-label">Grupo ${g}</div>`;
+    getMatches(g).forEach(m => {
+      const sc = (pickData.scores && pickData.scores[m.id]) || { a: '', b: '' };
+      html += `<div class="match">
+        <div class="team"><span class="team-flag">${m.a.f}</span>${m.a.n}</div>
+        <div class="score-wrap">
+          <input type="number" min="0" max="20" value="${sc.a}" placeholder="?" class="score-inp" id="pick_${m.id}_a" ${locked ? 'disabled' : ''}>
+          <span class="vs">-</span>
+          <input type="number" min="0" max="20" value="${sc.b}" placeholder="?" class="score-inp" id="pick_${m.id}_b" ${locked ? 'disabled' : ''}>
+        </div>
+        <div class="team r">${m.b.n}<span class="team-flag">${m.b.f}</span></div>
+      </div>`;
+    });
+  });
+  document.getElementById('picks-groups-container').innerHTML = html;
+
+  // Botón acción
+  document.getElementById('picks-action-area').innerHTML = locked ? '' :
+    `<button class="btn btn-dark" onclick="openConfirmModal()">🔒 Confirmar y bloquear mis picks</button>`;
+}
+
+// ─────────────────────────────────────────
+// MODAL CONFIRMAR
+// ─────────────────────────────────────────
+function openConfirmModal() {
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('confirm-modal').classList.add('hidden');
+}
+async function confirmLockPicks() {
+  closeModal();
+  if (!currentPlayer) return;
+
+  // Recopilar todos los picks del formulario
+  const scores = {};
+  Object.keys(GROUPS).forEach(g => {
+    getMatches(g).forEach(m => {
+      const a = document.getElementById(`pick_${m.id}_a`)?.value ?? '';
+      const b = document.getElementById(`pick_${m.id}_b`)?.value ?? '';
+      scores[m.id] = { a, b };
+    });
+  });
+  const campeon = document.getElementById('pick-campeon').value;
+
+  // Guardar en Firestore
+  await db.collection('picks').doc(currentPlayer).set({ scores, campeon, locked: true });
+  await db.collection('players').doc(currentPlayer).update({ locked: true, campeon });
+
+  // Refrescar pantalla
+  renderPicksScreen(currentPlayer, true);
+}
+
+// ─────────────────────────────────────────
+// RESULTADOS
+// ─────────────────────────────────────────
+function renderResultsForm() {
+  const c = document.getElementById('results-form-container');
+  let html = '';
+  Object.keys(GROUPS).forEach(g => {
+    html += `<div class="group-label">Grupo ${g}</div>`;
+    getMatches(g).forEach(m => {
+      const res = results[m.id] || { a: '', b: '' };
+      html += `<div class="match">
+        <div class="team"><span class="team-flag">${m.a.f}</span>${m.a.n}</div>
+        <div class="score-wrap">
+          <input type="number" min="0" max="20" value="${res.a}" placeholder="-" class="score-inp" id="res_${m.id}_a">
+          <span class="vs">-</span>
+          <input type="number" min="0" max="20" value="${res.b}" placeholder="-" class="score-inp" id="res_${m.id}_b">
+        </div>
+        <div class="team r">${m.b.n}<span class="team-flag">${m.b.f}</span></div>
+      </div>`;
+    });
+  });
+  c.innerHTML = html;
+}
+
+async function saveAllResults() {
+  const btn = document.querySelector('[onclick="saveAllResults()"]');
+  btn.textContent = 'Guardando...';
+  const batch = db.batch();
+  Object.keys(GROUPS).forEach(g => {
+    getMatches(g).forEach(m => {
+      const a = document.getElementById(`res_${m.id}_a`)?.value ?? '';
+      const b = document.getElementById(`res_${m.id}_b`)?.value ?? '';
+      if (a !== '' || b !== '') {
+        batch.set(db.collection('results').doc(m.id), { a, b });
+      }
+    });
+  });
+  await batch.commit();
+  btn.textContent = '✓ Guardado!';
+  setTimeout(() => { btn.textContent = '💾 Guardar resultados'; }, 2000);
+}
+
+// ─────────────────────────────────────────
+// PUNTOS
+// ─────────────────────────────────────────
+function calcMatchPts(pick, result) {
+  if (!result || result.a === '' || result.b === '') return 0;
+  if (!pick || pick.a === '' || pick.b === '') return 0;
+  const pa = parseInt(pick.a), pb = parseInt(pick.b);
+  const ra = parseInt(result.a), rb = parseInt(result.b);
+  if (isNaN(pa) || isNaN(pb) || isNaN(ra) || isNaN(rb)) return 0;
+  if (pa === ra && pb === rb) return 3;
+  const pw = pa > pb ? 1 : pa < pb ? -1 : 0;
+  const rw = ra > rb ? 1 : ra < rb ? -1 : 0;
+  return pw === rw ? 1 : 0;
+}
+
+function getPts(name) {
+  const pick = allPicks[name];
+  if (!pick) return 0;
+  let pts = 0;
+  Object.keys(GROUPS).forEach(g => getMatches(g).forEach(m => {
+    pts += calcMatchPts(pick.scores?.[m.id], results[m.id]);
+  }));
+  // Bonus campeón
+  const campeonResult = getCampeonFinal();
+  if (campeonResult && pick.campeon && pick.campeon === campeonResult) pts += 5;
+  return pts;
+}
+
+function getCampeonFinal() {
+  // Placeholder: se puede definir manualmente un documento 'meta/campeon' en Firestore
+  return null;
+}
+
+function countExact(name) {
+  const pick = allPicks[name];
+  if (!pick) return 0;
+  let n = 0;
+  Object.keys(GROUPS).forEach(g => getMatches(g).forEach(m => {
+    if (calcMatchPts(pick.scores?.[m.id], results[m.id]) === 3) n++;
+  }));
+  return n;
+}
+
+// ─────────────────────────────────────────
+// RANKING
+// ─────────────────────────────────────────
+function renderRanking() {
+  const sorted = [...players].sort((a, b) => getPts(b.name) - getPts(a.name));
+  const medals = ['🥇', '🥈', '🥉'];
+  document.getElementById('ranking-body').innerHTML = sorted.length
+    ? sorted.map((p, i) => `<tr>
+        <td style="font-size:15px">${medals[i] || i + 1}</td>
+        <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${p.name.slice(0,2).toUpperCase()}</div><span>${p.name}</span></div></td>
+        <td style="text-align:center"><span class="badge-pts">${countExact(p.name)}</span></td>
+        <td style="text-align:right" class="pts-num">${getPts(p.name)}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted);font-size:13px">Sin jugadores aún</td></tr>`;
+}
+
+// ─────────────────────────────────────────
+// WHATSAPP
+// ─────────────────────────────────────────
+function shareWA() {
+  const sorted = [...players].sort((a, b) => getPts(b.name) - getPts(a.name));
+  const medals = ['🥇', '🥈', '🥉'];
+  const text = '*Polla Mundial 2026 ⚽🏆*\n\n'
+    + sorted.map((p, i) => `${medals[i] || `${i + 1}.`} ${p.name}: ${getPts(p.name)} pts`).join('\n')
+    + '\n\n¡A sufrir juntos! 🫶';
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ─────────────────────────────────────────
+// ARRANCAR
+// ─────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
